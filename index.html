@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Life on Land</title>
+<style>
+:root{--g:#2e7d32;--gd:#1b5e20;--gl:#e8f5e9;--ink:#1c2b1e;--mut:#5f6f61;--ok:#43a047;--mid:#f9a825;--low:#e53935}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#cfd8d0;color:var(--ink);display:flex;justify-content:center;min-height:100vh}
+.phone{width:100%;max-width:400px;height:100vh;max-height:780px;margin:auto;background:#fff;display:flex;flex-direction:column;position:relative;overflow:hidden;border-radius:0}
+@media(min-width:500px){.phone{border-radius:32px;box-shadow:0 20px 50px rgba(0,0,0,.3);border:8px solid #1c2b1e}}
+.top{background:var(--g);color:#fff;padding:16px 18px}
+.top h1{font-size:1.25rem}.top p{font-size:.85rem;opacity:.9}
+.screen{flex:1;overflow-y:auto;display:none;position:relative}
+.screen.on{display:block}
+.tabs{display:flex;border-top:1px solid #dfe7e0;background:#fff}
+.tabs button{flex:1;padding:10px 4px;border:0;background:none;font:inherit;font-size:.8rem;color:var(--mut);cursor:pointer}
+.tabs button.on{color:var(--g);font-weight:700;border-top:3px solid var(--g);margin-top:-1px}
+.tabs span{display:block;font-size:1.2rem}
+/* map */
+.map{width:100%;display:block;background:#dcedc8}
+.pin{cursor:pointer}
+.legend{display:flex;gap:12px;padding:8px 14px;font-size:.75rem;color:var(--mut)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -6px 20px rgba(0,0,0,.18);padding:16px;transform:translateY(105%);transition:transform .25s}
+.sheet.open{transform:none}
+.sheet h3{margin-bottom:2px}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;color:#fff;font-weight:700;font-size:.8rem}
+.row{display:flex;justify-content:space-between;font-size:.85rem;padding:4px 0;border-bottom:1px dashed #e0e8e1}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{background:var(--gl);color:var(--gd);padding:4px 10px;border-radius:999px;font-size:.8rem}
+.btn{width:100%;padding:12px;border:0;border-radius:10px;background:var(--g);color:#fff;font:inherit;font-weight:700;cursor:pointer;margin-top:8px}
+.btn.sec{background:var(--gl);color:var(--gd)}
+.pad{padding:16px}
+label{display:block;font-size:.85rem;font-weight:600;margin:10px 0 4px}
+select,input{width:100%;padding:10px;border:1px solid #cfdad0;border-radius:8px;font:inherit}
+.res{margin-top:14px;padding:14px;border-radius:12px;background:var(--gl)}
+.bar{height:10px;background:#d7e3d8;border-radius:6px;overflow:hidden;margin:6px 0}
+.bar div{height:100%}
+.plan{border:1px solid #dfe7e0;border-radius:12px;padding:12px;margin-bottom:10px}
+.plan b{display:block}
+.empty{color:var(--mut);text-align:center;padding:40px 10px}
+.toast{position:absolute;left:50%;bottom:80px;transform:translateX(-50%);background:#1c2b1e;color:#fff;padding:8px 16px;border-radius:999px;font-size:.85rem;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="top"><h1>Life on Land</h1><p>Find the right place to plant trees</p></div>
+
+  <div class="screen on" id="s-map">
+    <svg class="map" id="map" viewBox="0 0 400 360">
+      <rect width="400" height="360" fill="#dcedc8"/>
+      <path d="M0 250 Q120 215 220 262 T400 235 L400 360 L0 360Z" fill="#81d4fa"/>
+      <path d="M0 120 L400 150" stroke="#fff" stroke-width="14"/>
+      <path d="M150 0 L190 360" stroke="#fff" stroke-width="12"/>
+      <path d="M270 0 L250 230" stroke="#fff" stroke-width="9"/>
+      <rect x="20" y="30" width="90" height="70" rx="10" fill="#aed581"/>
+      <rect x="290" y="40" width="85" height="80" rx="10" fill="#aed581"/>
+      <rect x="205" y="170" width="70" height="55" rx="10" fill="#c5e1a5"/>
+      <g id="pins"></g>
+    </svg>
+    <div class="legend"><span><i style="background:var(--ok)"></i>High</span><span><i style="background:var(--mid)"></i>Medium</span><span><i style="background:var(--low)"></i>Low</span><span>Tap a pin</span></div>
+    <div class="sheet" id="sheet"></div>
+  </div>
+
+  <div class="screen" id="s-check">
+    <div class="pad">
+      <h3>Check a location</h3>
+      <label>Land type</label>
+      <select id="land"><option>Open plot</option><option>School ground</option><option>Roadside</option><option>Beach edge</option><option>Hill slope</option></select>
+      <label>Soil</label>
+      <select id="soil"><option value="3">Loamy</option><option value="2">Sandy</option><option value="2">Clay</option><option value="1">Rocky</option></select>
+      <label>Sunlight</label>
+      <select id="sun"><option value="3">Full sun</option><option value="2">Partial shade</option><option value="1">Mostly shade</option></select>
+      <label>Water access</label>
+      <select id="water"><option value="3">High (nearby source)</option><option value="2">Medium</option><option value="1">Low (rain only)</option></select>
+      <label>Free space (sq m)</label>
+      <input id="space" type="number" min="1" value="100">
+      <button class="btn" id="calc">Check suitability</button>
+      <div id="out"></div>
+    </div>
+  </div>
+
+  <div class="screen" id="s-plans"><div class="pad" id="plans"></div></div>
+
+  <div class="toast" id="toast"></div>
+  <div class="tabs">
+    <button class="on" data-t="map"><span>🗺️</span>Map</button>
+    <button data-t="check"><span>🌱</span>Check</button>
+    <button data-t="plans"><span>📋</span>My plans</button>
+  </div>
+</div>
+
+<script>
+// Sample data (replace with real survey / GPS / soil data)
+const SITES=[
+ {n:"Kailasagiri Foothills",x:300,y:90,soil:"Loamy",sun:"Full sun",water:"Medium",space:400,score:86},
+ {n:"Madhurawada Open Plot",x:70,y:70,soil:"Loamy",sun:"Full sun",water:"High",space:250,score:92},
+ {n:"Gajuwaka School Ground",x:230,y:195,soil:"Clay",sun:"Partial shade",water:"Medium",space:120,score:68},
+ {n:"RK Beach Roadside",x:110,y:185,soil:"Sandy",sun:"Full sun",water:"Low",space:60,score:55},
+ {n:"Yarada Beach Edge",x:320,y:215,soil:"Sandy",sun:"Full sun",water:"Low",space:300,score:46},
+ {n:"Simhachalam Slope",x:175,y:300,soil:"Rocky",sun:"Partial shade",water:"Low",space:90,score:34}
+];
+const col=s=>s>=75?"var(--ok)":s>=50?"var(--mid)":"var(--low)";
+const lab=s=>s>=75?"High":s>=50?"Medium":"Low";
+function species(soil,water,land){
+  if(land==="Beach edge"||soil==="Sandy")return["Casuarina","Coconut","Indian Almond","Pongamia"];
+  if(soil==="Rocky")return["Neem","Tamarind","Subabul"];
+  if(water==="High"||water===3)return["Mango","Jamun","Banyan","Arjuna"];
+  return["Neem","Pongamia","Peepal","Tamarind"];
+}
+const plans=[];
+const $=id=>document.getElementById(id);
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");setTimeout(()=>t.classList.remove("on"),1800)}
+
+// Map pins
+$("pins").innerHTML=SITES.map((s,i)=>`<g class="pin" data-i="${i}"><circle cx="${s.x}" cy="${s.y}" r="17" fill="${col(s.score)}" stroke="#fff" stroke-width="3"/><text x="${s.x}" y="${s.y+5}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">${s.score}</text></g>`).join("");
+document.querySelectorAll(".pin").forEach(p=>p.onclick=()=>openSheet(+p.dataset.i));
+function openSheet(i){
+  const s=SITES[i],sp=species(s.soil,s.water,"");
+  $("sheet").innerHTML=`<h3>${s.n}</h3><span class="badge" style="background:${col(s.score)}">${lab(s.score)} suitability · ${s.score}%</span>
+  <div style="margin-top:8px"><div class="row"><span>Soil</span><b>${s.soil}</b></div><div class="row"><span>Sunlight</span><b>${s.sun}</b></div><div class="row"><span>Water</span><b>${s.water}</b></div><div class="row"><span>Free space</span><b>${s.space} sq m</b></div></div>
+  <p style="font-size:.8rem;margin-top:8px;color:var(--mut)">Recommended trees</p><div class="chips">${sp.map(x=>`<span class="chip">${x}</span>`).join("")}</div>
+  <button class="btn" id="add">Add to my plan</button><button class="btn sec" id="close">Close</button>`;
+  $("sheet").classList.add("open");
+  $("close").onclick=()=>$("sheet").classList.remove("open");
+  $("add").onclick=()=>{addPlan(s.n,s.score,s.space,sp);$("sheet").classList.remove("open")};
+}
+function addPlan(name,score,space,sp){
+  const trees=Math.max(1,Math.floor(space/9)); // about 3 m x 3 m per tree
+  plans.push({name,score,trees,sp});renderPlans();toast("Added to My plans");
+}
+
+// Checker
+$("calc").onclick=()=>{
+  const soilEl=$("soil"),soilTxt=soilEl.options[soilEl.selectedIndex].text,land=$("land").value;
+  const sp=+$("space").value||0,spaceScore=sp>=100?3:sp>=30?2:1;
+  const total=(+soilEl.value)+(+$("sun").value)+(+$("water").value)+spaceScore;
+  const score=Math.round(total/12*100),trees=Math.floor(sp/9),rec=species(soilTxt,+$("water").value,land);
+  $("out").innerHTML=`<div class="res"><b>${lab(score)} suitability</b><div class="bar"><div style="width:${score}%;background:${col(score)}"></div></div>
+  <div style="font-size:.9rem">Score: <b>${score}%</b> · Room for about <b>${trees}</b> trees</div>
+  <p style="font-size:.8rem;margin-top:8px;color:var(--mut)">Recommended trees</p><div class="chips">${rec.map(x=>`<span class="chip">${x}</span>`).join("")}</div>
+  <button class="btn" id="save">Save this plan</button></div>`;
+  $("save").onclick=()=>addPlan(land+" ("+sp+" sq m)",score,sp,rec);
+};
+
+// Plans
+function renderPlans(){
+  $("plans").innerHTML=`<h3>My planting plans</h3>`+(plans.length?plans.map(p=>`<div class="plan"><b>${p.name}</b><span class="badge" style="background:${col(p.score)}">${p.score}%</span><div style="font-size:.85rem;margin-top:6px">Plant about ${p.trees} trees: ${p.sp.join(", ")}</div></div>`).join(""):`<div class="empty">No plans yet.<br>Pick a site on the map or check a location.</div>`);
+}
+renderPlans();
+
+// Tabs
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));
+  document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id==="s-"+b.dataset.t));
+});
+</script>
+</body>
+</html>
